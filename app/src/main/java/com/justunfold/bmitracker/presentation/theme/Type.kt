@@ -1,4 +1,4 @@
-package com.justunfold.bmitracker.ui.theme
+package com.justunfold.bmitracker.presentation.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

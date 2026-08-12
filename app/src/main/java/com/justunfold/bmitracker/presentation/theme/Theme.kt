@@ -1,6 +1,5 @@
-package com.justunfold.bmitracker.ui.theme
+package com.justunfold.bmitracker.presentation.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
