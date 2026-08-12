@@ -8,10 +8,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.justunfold.bmitracker" />
+                  <option name="mobileSdkAppId" value="1:546276607678:android:d207b4234d28a6d72480ef" />
+                  <option name="projectId" value="bmitracker-817c2" />
+                  <option name="projectNumber" value="546276607678" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
