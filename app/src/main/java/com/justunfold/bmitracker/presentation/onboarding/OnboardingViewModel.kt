@@ -58,7 +58,12 @@ class OnboardingViewModel(
 
         // Standardize to Metric (KG & CM)
         val weightKg = if (state.weightUnit == WeightUnit.LBS) UnitConverter.lbsToKg(rawWeight) else rawWeight
-        val heightCm = if (state.heightUnit == HeightUnit.INCHES) UnitConverter.inchesToCm(rawHeight) else rawHeight
+        val heightCm = if (state.heightUnit == HeightUnit.FT_IN) {
+            val totalInches = rawHeight // rawHeight holds total inches from Feet & Inches fields
+            UnitConverter.feetAndInchesToCm(0, totalInches)
+        } else {
+            rawHeight
+        }
         val bmi = UnitConverter.calculateBmi(weightKg, heightCm)
 
         val profile = UserProfile(

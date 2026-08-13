@@ -1,6 +1,7 @@
 package com.justunfold.bmitracker.presentation.settings
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +30,9 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+
+    var feetInput by remember { mutableStateOf("5") }
+    var inchesInput by remember { mutableStateOf(if (state.heightInput.toDoubleOrNull() != null) state.heightInput else "9") }
 
     LaunchedEffect(state.isSaved, state.errorMessage) {
         if (state.isSaved) {
@@ -69,22 +73,13 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Height Field
+            // Height Unit Selector
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
-                    value = state.heightInput,
-                    onValueChange = viewModel::onHeightChange,
-                    label = { Text("Height") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
+                Text("Height Unit:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 SingleChoiceSegmentedButtonRow {
                     SegmentedButton(
                         selected = state.heightUnit == HeightUnit.CM,
@@ -93,16 +88,67 @@ fun SettingsScreen(
                     ) { Text("CM") }
 
                     SegmentedButton(
-                        selected = state.heightUnit == HeightUnit.INCHES,
-                        onClick = { viewModel.onHeightUnitToggle(HeightUnit.INCHES) },
+                        selected = state.heightUnit == HeightUnit.FT_IN,
+                        onClick = { viewModel.onHeightUnitToggle(HeightUnit.FT_IN) },
                         shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("INCHES") }
+                    ) { Text("FT / IN") }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Weight Field
+            // Height Input Fields
+            AnimatedVisibility(visible = state.heightUnit == HeightUnit.CM) {
+                OutlinedTextField(
+                    value = state.heightInput,
+                    onValueChange = viewModel::onHeightChange,
+                    label = { Text("Height (cm)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+
+            AnimatedVisibility(visible = state.heightUnit == HeightUnit.FT_IN) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = feetInput,
+                        onValueChange = {
+                            feetInput = it
+                            val feet = it.toIntOrNull() ?: 0
+                            val inches = inchesInput.toDoubleOrNull() ?: 0.0
+                            viewModel.onHeightChange("${(feet * 12) + inches}")
+                        },
+                        label = { Text("Feet") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    OutlinedTextField(
+                        value = inchesInput,
+                        onValueChange = {
+                            inchesInput = it
+                            val feet = feetInput.toIntOrNull() ?: 0
+                            val inches = it.toDoubleOrNull() ?: 0.0
+                            viewModel.onHeightChange("${(feet * 12) + inches}")
+                        },
+                        label = { Text("Inches") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Weight Field & Unit Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -110,13 +156,14 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = state.weightInput,
                     onValueChange = viewModel::onWeightChange,
-                    label = { Text("Weight") },
+                    label = { Text(if (state.weightUnit == WeightUnit.KGS) "Weight (kg)" else "Weight (lbs)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
-                    singleLine = true
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
                 SingleChoiceSegmentedButtonRow {
                     SegmentedButton(
@@ -142,9 +189,9 @@ fun SettingsScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26C6DA)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
-                Text("Save Changes & Recalculate", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Save Changes & Recalculate", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

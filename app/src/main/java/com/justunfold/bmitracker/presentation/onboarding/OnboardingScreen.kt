@@ -1,6 +1,7 @@
 package com.justunfold.bmitracker.presentation.onboarding
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -34,9 +35,12 @@ fun OnboardingScreen(
     val state by viewModel.uiState.collectAsState()
     var showDatePicker by remember { mutableStateOf(false) }
 
+    var feetInput by remember { mutableStateOf("5") }
+    var inchesInput by remember { mutableStateOf("9") }
+
     LaunchedEffect(state.isSavedSuccessfully, state.errorMessage) {
         if (state.isSavedSuccessfully) {
-            Toast.makeText(context, "Profile Saved Successfully!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Profile Created Successfully!", Toast.LENGTH_SHORT).show()
             onOnboardingComplete()
         }
         state.errorMessage?.let { msg ->
@@ -52,27 +56,35 @@ fun OnboardingScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
         Text(
-            text = "Enter Your Details",
+            text = "Personal Details",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color.Black
         )
+        Text(
+            text = "Set up your body profile to calculate accurate BMI",
+            fontSize = 14.sp,
+            color = Color.Gray
+        )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-        // Name Field
+        // Full Name Field
         OutlinedTextField(
             value = state.name,
             onValueChange = viewModel::onNameChange,
             label = { Text("Full Name") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Weight Section with Unit Toggle
+        // Weight Section
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -80,13 +92,14 @@ fun OnboardingScreen(
             OutlinedTextField(
                 value = state.weightInput,
                 onValueChange = viewModel::onWeightChange,
-                label = { Text("Weight") },
+                label = { Text(if (state.weightUnit == WeightUnit.KGS) "Weight (kg)" else "Weight (lbs)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
-                singleLine = true
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
             )
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             SingleChoiceSegmentedButtonRow {
                 SegmentedButton(
@@ -105,22 +118,13 @@ fun OnboardingScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Height Section with Unit Toggle
+        // Height Unit Segmented Button
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = state.heightInput,
-                onValueChange = viewModel::onHeightChange,
-                label = { Text("Height") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-                singleLine = true
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
+            Text("Height Unit:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             SingleChoiceSegmentedButtonRow {
                 SegmentedButton(
                     selected = state.heightUnit == HeightUnit.CM,
@@ -129,42 +133,97 @@ fun OnboardingScreen(
                 ) { Text("CM") }
 
                 SegmentedButton(
-                    selected = state.heightUnit == HeightUnit.INCHES,
-                    onClick = { viewModel.onHeightUnitToggle(HeightUnit.INCHES) },
+                    selected = state.heightUnit == HeightUnit.FT_IN,
+                    onClick = { viewModel.onHeightUnitToggle(HeightUnit.FT_IN) },
                     shape = SegmentedButtonDefaults.itemShape(1, 2)
-                ) { Text("INCHES") }
+                ) { Text("FT / IN") }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Gender Selector
-        Text(text = "Gender", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            Gender.entries.forEach { gender ->
-                FilterChip(
-                    selected = state.gender == gender,
-                    onClick = { viewModel.onGenderSelect(gender) },
-                    label = { Text(gender.name) }
+        // Height Dynamic Inputs
+        AnimatedVisibility(visible = state.heightUnit == HeightUnit.CM) {
+            OutlinedTextField(
+                value = state.heightInput,
+                onValueChange = viewModel::onHeightChange,
+                label = { Text("Height (cm)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
+            )
+        }
+
+        AnimatedVisibility(visible = state.heightUnit == HeightUnit.FT_IN) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = feetInput,
+                    onValueChange = {
+                        feetInput = it
+                        val feet = it.toIntOrNull() ?: 0
+                        val inches = inchesInput.toDoubleOrNull() ?: 0.0
+                        viewModel.onHeightChange("${(feet * 12) + inches}")
+                    },
+                    label = { Text("Feet") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                OutlinedTextField(
+                    value = inchesInput,
+                    onValueChange = {
+                        inchesInput = it
+                        val feet = feetInput.toIntOrNull() ?: 0
+                        val inches = it.toDoubleOrNull() ?: 0.0
+                        viewModel.onHeightChange("${(feet * 12) + inches}")
+                    },
+                    label = { Text("Inches") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Birth Date Selector
+        // Gender Selection
+        Text(text = "Gender", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Start))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Gender.entries.forEach { gender ->
+                FilterChip(
+                    selected = state.gender == gender,
+                    onClick = { viewModel.onGenderSelect(gender) },
+                    label = { Text(gender.name) },
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Birth Date Button
         val dateText = state.birthDateInMillis?.let {
-            SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(it))
+            SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date(it))
         } ?: "Select Date of Birth"
 
         OutlinedButton(
             onClick = { showDatePicker = true },
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
-            Text(text = dateText)
+            Text(text = dateText, fontSize = 15.sp, color = Color.DarkGray)
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -173,16 +232,15 @@ fun OnboardingScreen(
         Button(
             onClick = viewModel::submitOnboarding,
             shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26C6DA)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26C6DA))
+                .height(52.dp)
         ) {
-            Text("Calculate BMI & Continue", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Calculate BMI & Continue", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 
-    // Material 3 DatePickerDialog
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState()
         DatePickerDialog(

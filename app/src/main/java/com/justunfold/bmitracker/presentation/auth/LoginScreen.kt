@@ -15,12 +15,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.justunfold.bmitracker.R
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -29,7 +37,11 @@ fun LoginScreen(
     viewModel: AuthViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
+
+    // Retrieve Web Client ID cleanly using Compose stringResource
+    val serverClientId = stringResource(R.string.default_web_client_id)
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -64,30 +76,32 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(40.dp))
+            Text(
+                text = if (isSignUpMode) "Create Account" else "Welcome Back",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Email Input
-            TextField(
+            OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                placeholder = { Text("Email", color = Color.Gray) },
+                label = { Text("Email Address") },
                 singleLine = true,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.LightGray,
-                    unfocusedIndicatorColor = Color.LightGray
-                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Password Input
-            TextField(
+            OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = { Text("Password", color = Color.Gray) },
+                label = { Text("Password") },
                 singleLine = true,
                 visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -95,32 +109,29 @@ fun LoginScreen(
                     IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                         Icon(
                             imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = "Toggle Password Visibility"
+                            contentDescription = "Toggle Password"
                         )
                     }
                 },
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.LightGray,
-                    unfocusedIndicatorColor = Color.LightGray
-                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Forgot Password Link
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Text(
-                    text = "Forgot Password?",
-                    color = Color(0xFF26C6DA),
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable { showForgotPasswordDialog = true }
-                )
+            // Forgot Password
+            if (!isSignUpMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        text = "Forgot Password?",
+                        color = Color(0xFF26C6DA),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { showForgotPasswordDialog = true }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -133,24 +144,23 @@ fun LoginScreen(
                 Checkbox(
                     checked = agreedToPrivacy,
                     onCheckedChange = { agreedToPrivacy = it },
-                    colors = CheckboxDefaults.colors(checkedColor = Color.Red)
+                    colors = CheckboxDefaults.colors(checkedColor = Color(0xFF26C6DA))
                 )
-                Text(
-                    text = "I have read and agreed on ",
-                    fontSize = 13.sp,
-                    color = Color.Black
-                )
+                Text(text = "I agree to the ", fontSize = 13.sp)
                 Text(
                     text = "Privacy Policy",
                     fontSize = 13.sp,
                     color = Color(0xFF26C6DA),
-                    modifier = Modifier.clickable { /* Show privacy policy */ }
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        Toast.makeText(context, "Privacy Policy Accepted", Toast.LENGTH_SHORT).show()
+                    }
                 )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Sign In / Sign Up Button
+            // Submit Button
             Button(
                 onClick = {
                     if (!agreedToPrivacy) {
@@ -165,62 +175,88 @@ fun LoginScreen(
                 },
                 enabled = uiState !is AuthUiState.Loading,
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E0E0)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26C6DA)),
                 modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(48.dp)
+                    .fillMaxWidth()
+                    .height(50.dp)
             ) {
                 if (uiState is AuthUiState.Loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.DarkGray)
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
                 } else {
                     Text(
                         text = if (isSignUpMode) "Sign Up" else "Sign In",
-                        color = Color.Gray,
-                        fontWeight = FontWeight.Bold
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Toggle Sign In / Sign Up Mode
             Row {
                 Text(
                     text = if (isSignUpMode) "Already have an account? " else "Don't have an account? ",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = Color.Gray
                 )
                 Text(
-                    text = if (isSignUpMode) "Sign In." else "Sign Up.",
-                    fontSize = 13.sp,
+                    text = if (isSignUpMode) "Sign In" else "Sign Up",
+                    fontSize = 14.sp,
                     color = Color(0xFF26C6DA),
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { isSignUpMode = !isSignUpMode }
                 )
             }
 
+            Spacer(modifier = Modifier.height(28.dp))
+
+            HorizontalDivider(color = Color.LightGray)
+
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Google Sign-In Button
+            // Google Sign-In Trigger
             OutlinedButton(
                 onClick = {
-                    Toast.makeText(context, "Google Sign-In Triggered", Toast.LENGTH_SHORT).show()
+                    if (!agreedToPrivacy) {
+                        Toast.makeText(context, "Please agree to Privacy Policy first", Toast.LENGTH_SHORT).show()
+                        return@OutlinedButton
+                    }
+                    coroutineScope.launch {
+                        try {
+                            val credentialManager = CredentialManager.create(context)
+                            val googleIdOption = GetGoogleIdOption.Builder()
+                                .setFilterByAuthorizedAccounts(false)
+                                .setServerClientId(serverClientId)
+                                .build()
+
+                            val request = GetCredentialRequest.Builder()
+                                .addCredentialOption(googleIdOption)
+                                .build()
+
+                            val result = credentialManager.getCredential(context = context, request = request)
+                            val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                            viewModel.signInWithGoogleToken(googleIdTokenCredential.idToken)
+                        } catch (e: GetCredentialException) {
+                            Toast.makeText(context, "Google Sign-In canceled or failed", Toast.LENGTH_SHORT).show()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, e.localizedMessage ?: "Sign-In Error", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .fillMaxWidth(0.8f)
-                    .height(48.dp)
+                    .fillMaxWidth()
+                    .height(50.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("G ", color = Color(0xFF4285F4), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    Text("Sign in with Google", color = Color.Black)
-                }
+                Text("G ", color = Color(0xFF4285F4), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Sign in with Google", color = Color.Black, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 
-    // Forgot Password Dialog
+    // Password Reset Dialog
     if (showForgotPasswordDialog) {
         var resetEmail by remember { mutableStateOf("") }
         AlertDialog(
@@ -230,22 +266,18 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = resetEmail,
                     onValueChange = { resetEmail = it },
-                    label = { Text("Enter your account email") },
+                    label = { Text("Account Email") },
                     singleLine = true
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                Button(onClick = {
                     viewModel.sendPasswordReset(resetEmail)
                     showForgotPasswordDialog = false
-                }) {
-                    Text("Send Reset Link")
-                }
+                }) { Text("Send Reset Email") }
             },
             dismissButton = {
-                TextButton(onClick = { showForgotPasswordDialog = false }) {
-                    Text("Cancel")
-                }
+                TextButton(onClick = { showForgotPasswordDialog = false }) { Text("Cancel") }
             }
         )
     }

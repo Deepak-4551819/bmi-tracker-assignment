@@ -65,7 +65,12 @@ class SettingsViewModel(
             return@launch
         }
 
-        val heightCm = if (state.heightUnit == HeightUnit.INCHES) UnitConverter.inchesToCm(rawHeight) else rawHeight
+        val heightCm = if (state.heightUnit == HeightUnit.FT_IN) {
+            val totalInches = rawHeight
+            UnitConverter.feetAndInchesToCm(0, totalInches)
+        } else {
+            rawHeight
+        }
         val weightKg = if (state.weightUnit == WeightUnit.LBS) UnitConverter.lbsToKg(rawWeight) else rawWeight
 
         repository.updateHeightAndWeight(state.activeProfileId, heightCm, weightKg)
