@@ -4,9 +4,12 @@ import androidx.room.Room
 import com.google.firebase.auth.FirebaseAuth
 import com.justunfold.bmitracker.data.local.AppDatabase
 import com.justunfold.bmitracker.data.repository.AuthRepositoryImpl
+import com.justunfold.bmitracker.data.repository.UserProfileRepositoryImpl
 import com.justunfold.bmitracker.domain.repository.AuthRepository
+import com.justunfold.bmitracker.domain.repository.UserProfileRepository
 import com.justunfold.bmitracker.domain.usecase.*
 import com.justunfold.bmitracker.presentation.auth.AuthViewModel
+import com.justunfold.bmitracker.presentation.onboarding.OnboardingViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
@@ -25,6 +28,11 @@ val authModule = module {
     viewModel { AuthViewModel(get(), get(), get(), get(), get()) }
 }
 
+val profileModule = module {
+    single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
+    viewModel { OnboardingViewModel(get()) }
+}
+
 val databaseModule = module {
     single {
         Room.databaseBuilder(
@@ -38,5 +46,5 @@ val databaseModule = module {
 }
 
 val appModule = module {
-    includes(databaseModule, firebaseModule, authModule)
+    includes(databaseModule, firebaseModule, authModule, profileModule)
 }
