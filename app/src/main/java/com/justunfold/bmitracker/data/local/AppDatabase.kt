@@ -9,7 +9,7 @@ import com.justunfold.bmitracker.data.local.entity.WeightLogEntity
 
 @Database(
     entities = [UserProfileEntity::class, WeightLogEntity::class],
-    version = 2,
+    version = 1,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -7,14 +7,11 @@ import com.justunfold.bmitracker.data.repository.AuthRepositoryImpl
 import com.justunfold.bmitracker.data.repository.UserProfileRepositoryImpl
 import com.justunfold.bmitracker.domain.repository.AuthRepository
 import com.justunfold.bmitracker.domain.repository.UserProfileRepository
-import com.justunfold.bmitracker.domain.usecase.GetAuthStateUseCase
-import com.justunfold.bmitracker.domain.usecase.SendPasswordResetUseCase
-import com.justunfold.bmitracker.domain.usecase.SignInWithEmailUseCase
-import com.justunfold.bmitracker.domain.usecase.SignInWithGoogleUseCase
-import com.justunfold.bmitracker.domain.usecase.SignUpWithEmailUseCase
+import com.justunfold.bmitracker.domain.usecase.*
 import com.justunfold.bmitracker.presentation.auth.AuthViewModel
 import com.justunfold.bmitracker.presentation.dashboard.DashboardViewModel
 import com.justunfold.bmitracker.presentation.onboarding.OnboardingViewModel
+import com.justunfold.bmitracker.presentation.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
@@ -34,9 +31,10 @@ val authModule = module {
 }
 
 val profileModule = module {
-    single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
+    single<UserProfileRepository> { UserProfileRepositoryImpl(get(), get()) }
     viewModel { OnboardingViewModel(get()) }
     viewModel { DashboardViewModel(get()) }
+    viewModel { SettingsViewModel(get()) }
 }
 
 val databaseModule = module {

@@ -14,4 +14,7 @@ interface UserProfileDao {
 
     @Query("SELECT * FROM user_profiles ORDER BY createdAt DESC")
     fun getAllProfiles(): Flow<List<UserProfileEntity>>
+
+    @Query("UPDATE user_profiles SET heightCm = :heightCm WHERE profileId = :profileId")
+    suspend fun updateHeight(profileId: String, heightCm: Double)
 }

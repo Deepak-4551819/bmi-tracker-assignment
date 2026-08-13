@@ -7,4 +7,5 @@ interface UserProfileRepository {
     suspend fun saveUserProfile(profile: UserProfile)
     fun getUserProfiles(): Flow<List<UserProfile>>
     suspend fun getProfileById(profileId: String): UserProfile?
+    suspend fun updateHeightAndWeight(profileId: String, newHeightCm: Double, newWeightKg: Double)
 }

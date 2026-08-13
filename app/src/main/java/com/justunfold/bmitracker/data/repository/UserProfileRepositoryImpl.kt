@@ -1,15 +1,20 @@
 package com.justunfold.bmitracker.data.repository
 
 import com.justunfold.bmitracker.data.local.dao.UserProfileDao
+import com.justunfold.bmitracker.data.local.dao.WeightLogDao
 import com.justunfold.bmitracker.data.local.entity.UserProfileEntity
+import com.justunfold.bmitracker.data.local.entity.WeightLogEntity
 import com.justunfold.bmitracker.domain.model.UserProfile
 import com.justunfold.bmitracker.domain.repository.UserProfileRepository
 import com.justunfold.bmitracker.utils.Gender
+import com.justunfold.bmitracker.utils.UnitConverter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 
 class UserProfileRepositoryImpl(
-    private val dao: UserProfileDao
+    private val profileDao: UserProfileDao,
+    private val weightLogDao: WeightLogDao
 ) : UserProfileRepository {
 
     override suspend fun saveUserProfile(profile: UserProfile) {
@@ -20,11 +25,18 @@ class UserProfileRepositoryImpl(
             birthDateInMillis = profile.birthDateInMillis,
             heightCm = profile.heightCm
         )
-        dao.insertProfile(entity)
+        profileDao.insertProfile(entity)
+
+        val initialLog = WeightLogEntity(
+            profileOwnerId = profile.id,
+            weightKg = profile.currentWeightKg,
+            bmiValue = profile.currentBmi
+        )
+        weightLogDao.insertLog(initialLog)
     }
 
     override fun getUserProfiles(): Flow<List<UserProfile>> {
-        return dao.getAllProfiles().map { entities ->
+        return profileDao.getAllProfiles().map { entities ->
             entities.map { entity ->
                 UserProfile(
                     id = entity.profileId,
@@ -32,14 +44,45 @@ class UserProfileRepositoryImpl(
                     gender = Gender.valueOf(entity.gender),
                     birthDateInMillis = entity.birthDateInMillis,
                     heightCm = entity.heightCm,
-                    currentWeightKg = 70.0, // Default baseline for onboarding
-                    currentBmi = 22.0
+                    currentWeightKg = 70.0,
+                    currentBmi = UnitConverter.calculateBmi(70.0, entity.heightCm)
                 )
             }
         }
     }
 
-    override suspend fun getProfileById(profileId: String): UserProfile? {
-        return null // Will be expanded for multi-profile switching
+    override suspend fun getProfileById(profileId: String): UserProfile? = null
+
+    override suspend fun updateHeightAndWeight(
+        profileId: String,
+        newHeightCm: Double,
+        newWeightKg: Double
+    ) {
+        var targetProfileId = profileId
+
+        // Safety fallback: If no active profile ID exists, create a default profile first
+        if (targetProfileId.isBlank()) {
+            val defaultProfileId = UUID.randomUUID().toString()
+            val defaultEntity = UserProfileEntity(
+                profileId = defaultProfileId,
+                name = "User",
+                gender = Gender.MALE.name,
+                birthDateInMillis = System.currentTimeMillis(),
+                heightCm = newHeightCm
+            )
+            profileDao.insertProfile(defaultEntity)
+            targetProfileId = defaultProfileId
+        } else {
+            profileDao.updateHeight(targetProfileId, newHeightCm)
+        }
+
+        // Insert new weight log with valid owner profileId
+        val bmi = UnitConverter.calculateBmi(newWeightKg, newHeightCm)
+        val log = WeightLogEntity(
+            profileOwnerId = targetProfileId,
+            weightKg = newWeightKg,
+            bmiValue = bmi
+        )
+        weightLogDao.insertLog(log)
     }
 }
