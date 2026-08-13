@@ -10,4 +10,6 @@ interface UserProfileRepository {
     suspend fun getProfileById(profileId: String): UserProfile?
     suspend fun updateHeightAndWeight(profileId: String, newHeightCm: Double, newWeightKg: Double)
     fun get7DayWeightHistory(profileId: String): Flow<List<WeightHistoryPoint>>
+    fun getActiveProfileId(): Flow<String?>
+    suspend fun setActiveProfileId(profileId: String)
 }

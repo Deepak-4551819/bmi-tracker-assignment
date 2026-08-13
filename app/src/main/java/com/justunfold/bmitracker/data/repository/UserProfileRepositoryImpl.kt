@@ -10,6 +10,7 @@ import com.justunfold.bmitracker.domain.repository.UserProfileRepository
 import com.justunfold.bmitracker.utils.Gender
 import com.justunfold.bmitracker.utils.UnitConverter
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
@@ -17,6 +18,14 @@ class UserProfileRepositoryImpl(
     private val profileDao: UserProfileDao,
     private val weightLogDao: WeightLogDao
 ) : UserProfileRepository {
+
+    private val _activeProfileId = MutableStateFlow<String?>(null)
+
+    override fun getActiveProfileId(): Flow<String?> = _activeProfileId
+
+    override suspend fun setActiveProfileId(profileId: String) {
+        _activeProfileId.value = profileId
+    }
 
     override suspend fun saveUserProfile(profile: UserProfile) {
         val entity = UserProfileEntity(
@@ -34,6 +43,8 @@ class UserProfileRepositoryImpl(
             bmiValue = profile.currentBmi
         )
         weightLogDao.insertLog(initialLog)
+
+        _activeProfileId.value = profile.id
     }
 
     override fun getUserProfiles(): Flow<List<UserProfile>> {
@@ -93,7 +104,7 @@ class UserProfileRepositoryImpl(
                     bmiValue = log.bmiValue,
                     timestamp = log.loggedAt
                 )
-            }.reversed() // Ascending order for chart display
+            }.reversed()
         }
     }
 }
