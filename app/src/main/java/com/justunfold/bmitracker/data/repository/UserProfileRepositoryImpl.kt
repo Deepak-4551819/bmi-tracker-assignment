@@ -5,6 +5,7 @@ import com.justunfold.bmitracker.data.local.dao.WeightLogDao
 import com.justunfold.bmitracker.data.local.entity.UserProfileEntity
 import com.justunfold.bmitracker.data.local.entity.WeightLogEntity
 import com.justunfold.bmitracker.domain.model.UserProfile
+import com.justunfold.bmitracker.domain.model.WeightHistoryPoint
 import com.justunfold.bmitracker.domain.repository.UserProfileRepository
 import com.justunfold.bmitracker.utils.Gender
 import com.justunfold.bmitracker.utils.UnitConverter
@@ -59,8 +60,6 @@ class UserProfileRepositoryImpl(
         newWeightKg: Double
     ) {
         var targetProfileId = profileId
-
-        // Safety fallback: If no active profile ID exists, create a default profile first
         if (targetProfileId.isBlank()) {
             val defaultProfileId = UUID.randomUUID().toString()
             val defaultEntity = UserProfileEntity(
@@ -76,7 +75,6 @@ class UserProfileRepositoryImpl(
             profileDao.updateHeight(targetProfileId, newHeightCm)
         }
 
-        // Insert new weight log with valid owner profileId
         val bmi = UnitConverter.calculateBmi(newWeightKg, newHeightCm)
         val log = WeightLogEntity(
             profileOwnerId = targetProfileId,
@@ -84,5 +82,18 @@ class UserProfileRepositoryImpl(
             bmiValue = bmi
         )
         weightLogDao.insertLog(log)
+    }
+
+    override fun get7DayWeightHistory(profileId: String): Flow<List<WeightHistoryPoint>> {
+        return weightLogDao.get7DayLogs(profileId).map { logs ->
+            logs.map { log ->
+                WeightHistoryPoint(
+                    id = log.logId,
+                    weightKg = log.weightKg,
+                    bmiValue = log.bmiValue,
+                    timestamp = log.loggedAt
+                )
+            }.reversed() // Ascending order for chart display
+        }
     }
 }

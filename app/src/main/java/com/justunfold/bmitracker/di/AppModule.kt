@@ -10,6 +10,7 @@ import com.justunfold.bmitracker.domain.repository.UserProfileRepository
 import com.justunfold.bmitracker.domain.usecase.*
 import com.justunfold.bmitracker.presentation.auth.AuthViewModel
 import com.justunfold.bmitracker.presentation.dashboard.DashboardViewModel
+import com.justunfold.bmitracker.presentation.history.HistoryViewModel
 import com.justunfold.bmitracker.presentation.onboarding.OnboardingViewModel
 import com.justunfold.bmitracker.presentation.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
@@ -35,6 +36,7 @@ val profileModule = module {
     viewModel { OnboardingViewModel(get()) }
     viewModel { DashboardViewModel(get()) }
     viewModel { SettingsViewModel(get()) }
+    viewModel { HistoryViewModel(get()) }
 }
 
 val databaseModule = module {
