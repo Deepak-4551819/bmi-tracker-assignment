@@ -76,7 +76,8 @@ fun BmiNav3Host(
                 is Screen.Dashboard -> NavEntry(screen) {
                     DashboardScreen(
                         onNavigateToSettings = { navController.navigateTo(Screen.Settings) },
-                        onNavigateToHistory = { navController.navigateTo(Screen.History) }
+                        onNavigateToHistory = { navController.navigateTo(Screen.History) },
+                        onNavigateToProfiles = { navController.navigateTo(Screen.Profiles) }
                     )
                 }
 
